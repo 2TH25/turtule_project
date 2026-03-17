@@ -39,6 +39,7 @@ void yyerror(struct ast *ret, const char *);
 
 %left '+' '-'
 %left '*' '/'
+%left '^'
 %right UMINUS
 
 %type <node> unit cmds cmd expr
@@ -69,16 +70,17 @@ cmd:
   | HOME              { $$ = make_cmd_home(); }
 ;
 
-/* TODO: Régler bug, tu fais des opérations avec des ast_node donc ça plante */
 expr:
     VALUE                       { $$ = make_expr_value($1); }
   | NAME                        { $$ = make_expr_name($1); }
-  | VALUE '+' VALUE             { $$ = make_expr_value($1 + $3); }
-  | VALUE '-' VALUE             { $$ = make_expr_value($1 - $3); }
-  | VALUE '*' VALUE             { $$ = make_expr_value($1 * $3); }
-  | VALUE '/' VALUE             { $$ = make_expr_value($1 / $3); }
-  | '-' VALUE %prec UMINUS      { $$ = make_expr_value(- $2) ; }
-  | VALUE '^' VALUE             { $$ = make_expr_value($1 / $3); }
+  | expr '+' expr               { $$ = make_expr_op_B('+', $1, $3); }
+  | expr '-' expr               { $$ = make_expr_op_B('-', $1, $3); }
+  | expr '*' expr               { $$ = make_expr_op_B('*', $1, $3); }
+  | expr '/' expr               { $$ = make_expr_op_B('/', $1, $3); }
+  | '-' expr %prec UMINUS       { $$ = make_expr_op_U('-', $2); }
+  | '+' expr %prec UMINUS       { $$ = make_expr_op_U('+', $2); }
+  | expr '^' expr               { $$ = make_expr_op_B('^', $1, $3); }
+  | '(' expr ')'                { $$ = make_expr_block($2); }
 ;
 
 %%
