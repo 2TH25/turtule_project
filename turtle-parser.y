@@ -71,14 +71,14 @@ cmd:
 
 /* TODO: Régler bug, tu fais des opérations avec des ast_node donc ça plante */
 expr:
-    VALUE                     { $$ = make_expr_value($1); }
-  | NAME                      { $$ = make_expr_name($1); }
-  | expr '+' expr             { $$ = make_expr_value($1 + $3); }
-  | expr '-' expr             { $$ = make_expr_value($1 - $3); }
-  | expr '*' expr             { $$ = make_expr_value($1 * $3); }
-  | expr '/' expr             { $$ = make_expr_value($1 / $3); }
-  | '-' expr %prec UMINUS     { $$ = make_expr_value(- $2) ; }
-  | expr '^' expr             { $$ = make_expr_value($1 / $3); }
+    VALUE                       { $$ = make_expr_value($1); }
+  | NAME                        { $$ = make_expr_name($1); }
+  | VALUE '+' VALUE             { $$ = make_expr_value($1 + $3); }
+  | VALUE '-' VALUE             { $$ = make_expr_value($1 - $3); }
+  | VALUE '*' VALUE             { $$ = make_expr_value($1 * $3); }
+  | VALUE '/' VALUE             { $$ = make_expr_value($1 / $3); }
+  | '-' VALUE %prec UMINUS      { $$ = make_expr_value(- $2) ; }
+  | VALUE '^' VALUE             { $$ = make_expr_value($1 / $3); }
 ;
 
 %%
