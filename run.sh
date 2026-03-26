@@ -1,1 +1,1 @@
-cd build/ && make && ./turtle < examples/hello.turtle
+cd build/ && make && ./turtle < examples/triangle.turtle | ./viewer
