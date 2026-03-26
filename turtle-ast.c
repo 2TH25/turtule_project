@@ -81,19 +81,11 @@ void ast_destroy(struct ast *self)
 
 void context_create(struct context *self)
 {
+  self->x = 0;
+  self->y = 0;
+  self->angle = 0;
+  self->up = false;
 }
-
-/*
- * eval
- */
-
-void ast_eval(const struct ast *self, struct context *ctx)
-{
-}
-
-/*
- * print
- */
 
 const char *CMD_NAMES[] = {
     [CMD_UP] = "up",
@@ -107,6 +99,130 @@ const char *CMD_NAMES[] = {
     [CMD_HOME] = "home",
     [CMD_COLOR] = "color",
     [CMD_PRINT] = "print"};
+
+/*
+ * eval
+ */
+
+double ast_node_value(const struct ast_node *self)
+{
+  if (self == NULL)
+    return 0;
+
+  switch (self->kind)
+  {
+  case KIND_EXPR_VALUE:
+    return self->u.value;
+    break;
+  case KIND_EXPR_UNOP:
+    return (self->u.op == '-' ? -ast_node_value(self->children[0]) : ast_node_value(self->children[0]));
+    break;
+  case KIND_EXPR_BINOP:
+    double child1 = ast_node_value(self->children[0]);
+    double child2 = ast_node_value(self->children[1]);
+    switch (self->u.op)
+    {
+    case '+':
+      return child1 + child2;
+      break;
+    case '-':
+      return child1 - child2;
+      break;
+    case '*':
+      return child1 * child2;
+      break;
+    case '/':
+      return child1 / child2;
+      break;
+    case '^':
+      return pow(child1, child2);
+      break;
+    default:
+      break;
+    }
+    break;
+  case KIND_EXPR_BLOCK:
+    return ast_node_value(self->children[0]);
+    break;
+  default:; 
+  }
+
+  return 0;
+}
+
+void aff_x_y(double dis, struct context *ctx)
+{
+  ctx->x += sin(ctx->angle * (PI / 180)) * dis;
+  ctx->y -= cos(ctx->angle * (PI / 180)) * dis;
+  printf("%f %f\n", ctx->x, ctx->y);
+}
+
+void ast_node_eval(const struct ast_node *self, struct context *ctx)
+{
+  if (self == NULL)
+    return;
+
+  switch (self->kind)
+  {
+  case KIND_CMD_SIMPLE:
+    switch (self->u.cmd)
+    {
+    case CMD_UP:
+      ctx->up = true;
+      break;
+    case CMD_DOWN:
+      ctx->up = false;
+      break;
+    case CMD_RIGHT:
+      ctx->angle = fmod(ctx->angle + ast_node_value(self->children[0]), 360);
+      break;
+    case CMD_LEFT:
+      ctx->angle = fmod(ctx->angle - ast_node_value(self->children[0]), 360);
+      break;
+    case CMD_HEADING:
+      ctx->angle = fmod(ast_node_value(self->children[0]), 360);
+      break;
+    case CMD_FORWARD:
+      printf(ctx->up ? "MoveTo " : "LineTo ");
+      aff_x_y(ast_node_value(self->children[0]), ctx);
+      break;
+    case CMD_BACKWARD:
+      printf(ctx->up ? "MoveTo " : "LineTo ");
+      aff_x_y(-ast_node_value(self->children[0]), ctx);
+      break;
+    case CMD_POSITION:
+      printf(ctx->up ? "MoveTo " : "LineTo ");
+      ctx->x = ast_node_value(self->children[0]);
+      ctx->y = ast_node_value(self->children[1]);
+      printf("%f %f\n", ctx->x, ctx->y);
+      break;
+    case CMD_HOME:
+      printf("MoveTo 0 0");
+      ctx->x = 0;
+      ctx->y = 0;
+      ctx->angle = 0;
+      ctx->up = false;
+      break;
+    default:
+      break;
+    }
+  default:; 
+  }
+
+  if (self->next != NULL)
+    ast_node_eval(self->next, ctx);
+}
+
+void ast_eval(const struct ast *self, struct context *ctx)
+{
+  if (self == NULL || self->unit == NULL)
+    return;
+  ast_node_eval(self->unit, ctx);
+}
+
+/*
+ * print
+ */
 
 void ast_node_print(const struct ast_node *self)
 {
