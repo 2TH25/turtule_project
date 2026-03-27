@@ -139,7 +139,6 @@ double ast_node_value(const struct ast_node *self)
   case KIND_EXPR_BLOCK:
     return ast_node_value(self->children[0]);
   default:;
-
   }
 
   return 0;
@@ -232,7 +231,7 @@ void ast_node_eval(const struct ast_node *self, struct context *ctx)
     if (!has_found) fprintf(stderr, "Procédure non trouvée");
     break;
   }
-  default:; 
+  default:;
   }
 
   if (self->next != NULL)
@@ -413,13 +412,15 @@ struct ast_node *make_cmd_heading(struct ast_node *expr)
   return node;
 }
 
-struct ast_node *make_cmd_color_name(struct ast_node *name)
+struct ast_node *make_cmd_color_name(char *name)
 {
   struct ast_node *node = calloc(1, sizeof(struct ast_node));
   node->kind = KIND_CMD_SIMPLE;
   node->u.cmd = CMD_COLOR;
-  node->children_count = 1;
-  node->children[0] = name;
+  node->children_count = 3;
+  node->children[0] = r;
+  node->children[1] = g;
+  node->children[2] = b;
   return node;
 }
 

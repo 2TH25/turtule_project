@@ -23,6 +23,7 @@ void yyerror(struct ast *ret, const char *);
 
 %token <value>    VALUE       "value"
 %token <name>     NAME        "name"
+%token <name>     COLOR_NAME  "color_name"
 
 %token            PRINT       "print"
 %token            UP          "up"
@@ -67,7 +68,7 @@ cmd:
   | RIGHT expr        { $$ = make_cmd_right($2); }
   | LEFT expr         { $$ = make_cmd_left($2); }
   | HEADING expr      { $$ = make_cmd_heading($2); }
-  | COLOR NAME        { $$ = make_cmd_color_name(make_expr_name($2)); }
+  | COLOR COLOR_NAME  { $$ = make_cmd_color_name($2); }
   | COLOR expr ',' expr ',' expr { $$ = make_cmd_color($2, $4, $6); }
   | HOME              { $$ = make_cmd_home(); }
   | REPEAT expr block  { $$ = make_cmd_repeat($2, $3); }
