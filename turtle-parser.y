@@ -39,6 +39,12 @@ void yyerror(struct ast *ret, const char *);
 %token            REPEAT      "repeat"
 %token            PROC        "proc"
 %token            CALL        "call"
+%token            RANDOM      "random"
+%token            SIN         "sin"
+%token            COS         "cos"
+%token            SQRT        "sqrt"
+%token            TAN         "tan"
+
 
 %left '+' '-'
 %left '*' '/'
@@ -87,6 +93,11 @@ expr:
   | '+' expr %prec UMINUS       { $$ = make_expr_op_U('+', $2); }
   | expr '^' expr               { $$ = make_expr_op_B('^', $1, $3); }
   | '(' expr ')'                { $$ = make_expr_block($2); }
+  | RANDOM '(' expr ',' expr ')'   { $$ = make_expr_func(FUNC_RANDOM, $3, $5); }
+  | SIN '(' expr ')'               { $$ = make_expr_func(FUNC_SIN, $3, NULL); }
+  | COS '(' expr ')'               { $$ = make_expr_func(FUNC_COS, $3, NULL); }
+  | SQRT '(' expr ')'              { $$ = make_expr_func(FUNC_SQRT, $3, NULL); }
+  | TAN '(' expr ')'               { $$ = make_expr_func(FUNC_TAN, $3, NULL); }
 ;
 
 block:

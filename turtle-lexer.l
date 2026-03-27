@@ -44,7 +44,13 @@ FLOAT    ({INTEGER}[.]{DIGIT}*|[.]{DIGIT}+){EXPONENT}?|{INTEGER}{EXPONENT}
 "proc"                  { return PROC; }
 "call"                  { return CALL; }
 
-"red"|"green"|"blue"|"cyan"|"magenta"|"yellow"|"black"|"gray"|"white" { return COLOR_NAME; }
+"random"                { return RANDOM; }
+"sin"                   { return SIN; }
+"cos"                   { return COS; }
+"sqrt"                  { return SQRT; }
+"tan"                   { return TAN; }
+
+"red"|"green"|"blue"|"cyan"|"magenta"|"yellow"|"black"|"gray"|"white" { yylval.name = strdup(yytext); return COLOR_NAME; }
 
 [A-Za-z][A-Za-z0-9]*    { yylval.name = strdup(yytext); return NAME; }
 

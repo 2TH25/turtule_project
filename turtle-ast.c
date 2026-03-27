@@ -1,7 +1,6 @@
 #include "turtle-ast.h"
 
 #include <assert.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +51,20 @@ struct ast_node *make_expr_name(char *value)
   struct ast_node *node = calloc(1, sizeof(struct ast_node));
   node->kind = KIND_EXPR_NAME;
   node->u.name = value;
+  return node;
+}
+
+struct ast_node *make_expr_func(enum ast_func func, struct ast_node *arg1, struct ast_node *arg2)
+{
+  struct ast_node *node = calloc(1, sizeof(struct ast_node));
+  node->kind = KIND_EXPR_FUNC;
+  node->u.func = func;
+  node->children[0] = arg1;
+  node->children_count = 1;
+  if (arg2) {
+    node->children[1] = arg2;
+    node->children_count = 2;
+  }
   return node;
 }
 
@@ -138,6 +151,25 @@ double ast_node_value(const struct ast_node *self)
   }
   case KIND_EXPR_BLOCK:
     return ast_node_value(self->children[0]);
+  case KIND_EXPR_FUNC: {
+    double a = ast_node_value(self->children[0]);
+    switch (self->u.func) {
+      case FUNC_SIN:
+        return sin(a * (PI / 180));
+      case FUNC_COS:
+        return cos(a * (PI / 180));
+      case FUNC_TAN:
+        return tan(a * (PI / 180));
+      case FUNC_SQRT:
+        return sqrt(a);
+      case FUNC_RANDOM: {
+        const double b = ast_node_value(self->children[1]);
+        return a + (double)rand() / RAND_MAX * (b - a);
+      }
+      default:
+        return 0;
+    }
+  }
   default:;
   }
 
@@ -197,9 +229,16 @@ void ast_node_eval(const struct ast_node *self, struct context *ctx)
       ctx->angle = 0;
       ctx->up = false;
       break;
+    case CMD_COLOR:
+      printf("Color %f %f %f\n",
+          ast_node_value(self->children[0]),
+          ast_node_value(self->children[1]),
+          ast_node_value(self->children[2]));
+      break;
     default:
       break;
     }
+    break;
   case KIND_CMD_BLOCK:
     ast_node_eval(self->children[0], ctx);
     break;
@@ -412,15 +451,48 @@ struct ast_node *make_cmd_heading(struct ast_node *expr)
   return node;
 }
 
+typedef struct {
+  char key[16];
+  int colors[3];
+} Color;
+
+const Color COLOR_TABLE[] = {
+  { "red",     {1.0, 0.0, 0.0} },
+  { "green",   {0.0, 1.0, 0.0} },
+  { "blue",    {0.0, 0.0, 1.0} },
+  { "yellow",  {1.0, 1.0, 0.0} },
+  { "cyan",    {0.0, 1.0, 1.0} },
+  { "magenta", {1.0, 0.0, 1.0} },
+  { "white",   {1.0, 1.0, 1.0} },
+  { "black",   {0.0, 0.0, 0.0} },
+};
+
+const Color* find_color(const char *name) {
+  int n = sizeof(COLOR_TABLE) / sizeof(COLOR_TABLE[0]);
+
+  for (int i = 0; i < n; i++)
+    if (strcmp(COLOR_TABLE[i].key, name) == 0)
+      return &COLOR_TABLE[i];
+
+  return NULL;
+}
+
 struct ast_node *make_cmd_color_name(char *name)
 {
-  struct ast_node *node = calloc(1, sizeof(struct ast_node));
-  node->kind = KIND_CMD_SIMPLE;
-  node->u.cmd = CMD_COLOR;
-  node->children_count = 3;
-  node->children[0] = r;
-  node->children[1] = g;
-  node->children[2] = b;
+  const Color *c = find_color(name);
+  if (!c) {
+    fprintf(stderr, "Couleur inconnue : %s\n", name);
+    free(name);
+    return make_cmd_color(
+        make_expr_value(1.0),
+        make_expr_value(1.0),
+        make_expr_value(1.0));
+  }
+  struct ast_node *node = make_cmd_color(
+      make_expr_value(c->colors[0]),
+      make_expr_value(c->colors[1]),
+      make_expr_value(c->colors[2]));
+  free(name);
   return node;
 }
 

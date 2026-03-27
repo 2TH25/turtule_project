@@ -78,6 +78,7 @@ struct ast_node *make_expr_name(char *value);
 struct ast_node *make_expr_op_B(char operation, struct ast_node *expr1, struct ast_node *expr2);
 struct ast_node *make_expr_op_U(char operation, struct ast_node *expr);
 struct ast_node *make_expr_block(struct ast_node *expr);
+struct ast_node *make_expr_func(enum ast_func func, struct ast_node *arg1, struct ast_node *arg2);
 
 struct ast_node *make_cmd_print(struct ast_node *expr);
 struct ast_node *make_cmd_up();
