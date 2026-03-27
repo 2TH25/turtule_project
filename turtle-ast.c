@@ -60,7 +60,7 @@ void ast_node_destroy(struct ast_node *self)
   if (self == NULL)
     return;
 
-  if (self->kind == KIND_EXPR_NAME)
+  if (self->kind == KIND_EXPR_NAME || self->kind == KIND_CMD_PROC || self->kind == KIND_CMD_CALL)
     free(self->u.name);
 
   for (int i = 0; i < self->children_count; i++)
@@ -85,6 +85,7 @@ void context_create(struct context *self)
   self->y = 0;
   self->angle = 0;
   self->up = false;
+  self->procedure_count = 0;
 }
 
 const char *CMD_NAMES[] = {
@@ -113,38 +114,32 @@ double ast_node_value(const struct ast_node *self)
   {
   case KIND_EXPR_VALUE:
     return self->u.value;
-    break;
   case KIND_EXPR_UNOP:
     return (self->u.op == '-' ? -ast_node_value(self->children[0]) : ast_node_value(self->children[0]));
-    break;
-  case KIND_EXPR_BINOP:
+  case KIND_EXPR_BINOP: {
     double child1 = ast_node_value(self->children[0]);
     double child2 = ast_node_value(self->children[1]);
     switch (self->u.op)
     {
-    case '+':
-      return child1 + child2;
-      break;
-    case '-':
-      return child1 - child2;
-      break;
-    case '*':
-      return child1 * child2;
-      break;
-    case '/':
-      return child1 / child2;
-      break;
-    case '^':
-      return pow(child1, child2);
-      break;
-    default:
-      break;
+      case '+':
+        return child1 + child2;
+      case '-':
+        return child1 - child2;
+      case '*':
+        return child1 * child2;
+      case '/':
+        return child1 / child2;
+      case '^':
+        return pow(child1, child2);
+      default:
+        break;
     }
     break;
+  }
   case KIND_EXPR_BLOCK:
     return ast_node_value(self->children[0]);
-    break;
-  default:; 
+  default:;
+
   }
 
   return 0;
@@ -206,6 +201,37 @@ void ast_node_eval(const struct ast_node *self, struct context *ctx)
     default:
       break;
     }
+  case KIND_CMD_BLOCK:
+    ast_node_eval(self->children[0], ctx);
+    break;
+  case KIND_CMD_REPEAT: {
+    const int repeat = (int)ast_node_value(self->children[0]);
+    for (int i = 0; i < repeat; i++)
+      ast_node_eval(self->children[1], ctx);
+    break;
+  }
+  case KIND_CMD_PROC: {
+    if (ctx->procedure_count < MAX_PROCEDURES) {
+      ctx->procedures[ctx->procedure_count] = self;
+      ctx->procedure_count++;
+    } else {
+      fprintf(stderr, "Trop de procédures définies, augmentez MAX_PROCEDURES");
+    }
+    break;
+  }
+  case KIND_CMD_CALL: {
+    bool has_found = false;
+    for (size_t i = 0; i < ctx->procedure_count; i++) {
+      if (strcmp(ctx->procedures[i]->u.name, self->u.name) == 0) {
+        ast_node_eval(ctx->procedures[i]->children[0], ctx);
+        has_found = true;
+        break;
+      }
+    }
+
+    if (!has_found) fprintf(stderr, "Procédure non trouvée");
+    break;
+  }
   default:; 
   }
 
@@ -265,6 +291,24 @@ void ast_node_print(const struct ast_node *self)
       }
     }
     printf("\n");
+    break;
+  case KIND_CMD_BLOCK:
+    printf("{\n");
+    ast_node_print(self->children[0]);
+    printf("}\n");
+    break;
+  case KIND_CMD_REPEAT:
+    printf("repeat ");
+    ast_node_print(self->children[0]);
+    printf(" ");
+    ast_node_print(self->children[1]);
+    break;
+  case KIND_CMD_PROC:
+    printf("proc %s ", self->u.name);
+    ast_node_print(self->children[0]);
+    break;
+  case KIND_CMD_CALL:
+    printf("call %s\n", self->u.name);
     break;
   default:;
   }
@@ -396,6 +440,44 @@ struct ast_node *make_cmd_home()
   struct ast_node *node = calloc(1, sizeof(struct ast_node));
   node->kind = KIND_CMD_SIMPLE;
   node->u.cmd = CMD_HOME;
+  node->children_count = 0;
+  return node;
+}
+
+struct ast_node *make_cmd_block(struct ast_node *cmds)
+{
+  struct ast_node *node = calloc(1, sizeof(struct ast_node));
+  node->kind = KIND_CMD_BLOCK;
+  node->children_count = 1;
+  node->children[0] = cmds;
+  return node;
+}
+
+struct ast_node *make_cmd_repeat(struct ast_node *expr, struct ast_node *block)
+{
+  struct ast_node *node = calloc(1, sizeof(struct ast_node));
+  node->kind = KIND_CMD_REPEAT;
+  node->children_count = 2;
+  node->children[0] = expr;
+  node->children[1] = block;
+  return node;
+}
+
+struct ast_node *make_cmd_proc(char *name, struct ast_node *block)
+{
+  struct ast_node *node = calloc(1, sizeof(struct ast_node));
+  node->kind = KIND_CMD_PROC;
+  node->u.name = name;
+  node->children_count = 1;
+  node->children[0] = block;
+  return node;
+}
+
+struct ast_node *make_cmd_call(char *name)
+{
+  struct ast_node *node = calloc(1, sizeof(struct ast_node));
+  node->kind = KIND_CMD_CALL;
+  node->u.name = name;
   node->children_count = 0;
   return node;
 }

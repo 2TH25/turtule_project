@@ -9,12 +9,14 @@
 
 %option warn 8bit nodefault noyywrap
 
-/* TODO: Trouver expression qui permettrait de faire les décimaux et notations scientifiques */
-DIGIT [0-9]
+DIGIT    [0-9]
+EXPONENT [eE][+-]?{DIGIT}+
+INTEGER  0|[1-9]{DIGIT}*
+FLOAT    ({INTEGER}[.]{DIGIT}*|[.]{DIGIT}+){EXPONENT}?|{INTEGER}{EXPONENT}
 
 %%
 
-{DIGIT}+                { yylval.value = strtod(yytext, NULL); return VALUE; }
+{INTEGER}|{FLOAT}                { yylval.value = strtod(yytext, NULL); return VALUE; }
 
 "+"                     { return '+'; }
 "-"                     { return '-'; }
@@ -37,6 +39,10 @@ DIGIT [0-9]
 "color"                 { return COLOR; }
 "home"                  { return HOME; }
 "repeat"                { return REPEAT; }
+"{"                     { return '{'; }
+"}"                     { return '}'; }
+"proc"                  { return PROC; }
+"call"                  { return CALL; }
 
 [A-Za-z][A-Za-z0-9]*    { yylval.name = strdup(yytext); return NAME; }
 

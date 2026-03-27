@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdbool.h>
 
+#define MAX_PROCEDURES 42
+
 // simple commands
 enum ast_cmd
 {
@@ -89,6 +91,10 @@ struct ast_node *make_cmd_heading(struct ast_node *expr);
 struct ast_node *make_cmd_color_name(struct ast_node *name);
 struct ast_node *make_cmd_color(struct ast_node *r, struct ast_node *g, struct ast_node *b);
 struct ast_node *make_cmd_home();
+struct ast_node *make_cmd_block(struct ast_node *cmds);
+struct ast_node *make_cmd_repeat(struct ast_node *expr, struct ast_node *block);
+struct ast_node *make_cmd_proc(char *name, struct ast_node *block);
+struct ast_node *make_cmd_call(char *name);
 
 // root of the abstract syntax tree
 struct ast
@@ -107,8 +113,8 @@ struct context
   double angle;
   bool up;
 
-  // TODO: add procedure handling
-  // TODO: add variable handling
+  const struct ast_node *procedures[MAX_PROCEDURES];
+  size_t procedure_count;
 
 };
 

@@ -36,13 +36,15 @@ void yyerror(struct ast *ret, const char *);
 %token            COLOR       "color"
 %token            HOME        "home"
 %token            REPEAT      "repeat"
+%token            PROC        "proc"
+%token            CALL        "call"
 
 %left '+' '-'
 %left '*' '/'
 %left '^'
 %right UMINUS
 
-%type <node> unit cmds cmd expr
+%type <node> unit cmds cmd expr block
 
 %%
 
@@ -68,6 +70,9 @@ cmd:
   | COLOR NAME        { $$ = make_cmd_color_name(make_expr_name($2)); }
   | COLOR expr ',' expr ',' expr { $$ = make_cmd_color($2, $4, $6); }
   | HOME              { $$ = make_cmd_home(); }
+  | REPEAT expr block  { $$ = make_cmd_repeat($2, $3); }
+  | PROC NAME block    { $$ = make_cmd_proc($2, $3); }
+  | CALL NAME          { $$ = make_cmd_call($2); }
 ;
 
 expr:
@@ -81,6 +86,10 @@ expr:
   | '+' expr %prec UMINUS       { $$ = make_expr_op_U('+', $2); }
   | expr '^' expr               { $$ = make_expr_op_B('^', $1, $3); }
   | '(' expr ')'                { $$ = make_expr_block($2); }
+;
+
+block:
+    '{' cmds '}'    { $$ = make_cmd_block($2); }
 ;
 
 %%
