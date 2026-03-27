@@ -38,6 +38,8 @@ DIGIT [0-9]
 "home"                  { return HOME; }
 "repeat"                { return REPEAT; }
 
+"red"|"green"|"blue"|"cyan"|"magenta"|"yellow"|"black"|"gray"|"white" { return COLOR_NAME; }
+
 [A-Za-z][A-Za-z0-9]*    { yylval.name = strdup(yytext); return NAME; }
 
 [\n\t ]*                /* whitespace */
